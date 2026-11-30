@@ -31,13 +31,27 @@ BET_START, BET_END = (9, 30), (9, 35)          # the frozen-bet window
 
 con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=30)
 
-# 1) per-minute notional for BTC (aggregated in SQL -> ~1 row per minute)
-rows = con.execute(
-    """SELECT ts / 60000 AS m, SUM(notional), COUNT(*)
-       FROM tape_prints WHERE coin = ?
-       GROUP BY m""",
-    (COIN,),
-).fetchall()
+# 1) per-minute notional for BTC, ONLY inside each day's 09:15-09:45 ET window
+#    (uses idx_tape_coin_ts; ~2% of rows instead of the full tape)
+from datetime import timedelta
+lo, hi = con.execute(
+    "SELECT MIN(ts), MAX(ts) FROM tape_prints WHERE coin = ?", (COIN,)
+).fetchone()
+first = datetime.fromtimestamp(lo / 1000, tz=timezone.utc).astimezone(NY).date()
+last = datetime.fromtimestamp(hi / 1000, tz=timezone.utc).astimezone(NY).date()
+
+rows = []
+day = first
+while day <= last:
+    s = int(datetime(day.year, day.month, day.day, *WIN_START, tzinfo=NY).timestamp() * 1000)
+    e = int(datetime(day.year, day.month, day.day, *WIN_END, tzinfo=NY).timestamp() * 1000)
+    rows += con.execute(
+        """SELECT ts / 60000 AS m, SUM(notional), COUNT(*)
+           FROM tape_prints WHERE coin = ? AND ts >= ? AND ts < ?
+           GROUP BY m""",
+        (COIN, s, e),
+    ).fetchall()
+    day += timedelta(days=1)
 
 # 2) gaps, to drop contaminated days
 gaps = con.execute("SELECT * FROM tape_gaps").fetchall()
