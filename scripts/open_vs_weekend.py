@@ -60,8 +60,8 @@ con.close()
 
 def gap_bounds(g):
     d = dict(zip(gap_cols, g))
-    s = d.get("start_ts") or d.get("gap_start") or d.get("start")
-    e = d.get("end_ts") or d.get("gap_end") or d.get("end")
+    s = d.get("disconnected")
+    e = d.get("reconnected")
     return s, e
 
 gap_list = [gap_bounds(g) for g in gaps]
