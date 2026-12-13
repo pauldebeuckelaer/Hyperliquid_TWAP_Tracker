@@ -352,7 +352,7 @@ class WhaleStorage(BaseStorage):
 
             # Perp indexes
             "CREATE INDEX IF NOT EXISTS idx_perp_time ON perp_snapshots(snapshot_time)",
-            "CREATE INDEX IF NOT EXISTS idx_perp_address ON perp_snapshots(address)",
+            # dropped 2026-12-13, redundant with idx_perp_address_time: "CREATE INDEX IF NOT EXISTS idx_perp_address ON perp_snapshots(address)",
             "CREATE INDEX IF NOT EXISTS idx_perp_coin ON perp_snapshots(coin)",
             "CREATE INDEX IF NOT EXISTS idx_perp_address_time ON perp_snapshots(address, snapshot_time)",
 
